@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Portal KTTQ — Klinik Tahsin dan Tilawatil Qur'an</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- html2canvas & jsPDF untuk Ekspor PDF A4 Landscape presisi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            kttq: {
+              DEFAULT: '#007A78',
+              dark: '#005F5D',
+              light: '#E6F4F3',
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --kttq-primary: #007A78;
+      --kttq-dark: #005F5D;
+      --kttq-light: #E6F4F3;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    /* Proteksi Anti Pull-to-Refresh di HP */
+    html, body {
+      overscroll-behavior-y: contain;
+      margin: 0;
+      padding: 0;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== LOGO TUNGGAL ADAPTIF ===== */
+    .kttq-nav-logo-box {
+      width: 38px;
+      height: 38px;
+      background: #FFFFFF;
+      border-radius: 10px;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex: 0 0 auto;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .kttq-nav-logo-box img,
+    .kttq-nav-logo-box svg {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .kttq-logo-slot {
+      flex: 0 0 auto;
+      min-width: 72px;
+      max-width: 150px;
+      height: 76px;
+      padding: 6px;
+      background: #FFFFFF;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    }
+
+    .kttq-logo-slot img,
+    .kttq-logo-slot svg {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      image-rendering: -webkit-optimize-contrast;
+    }
+
+    /* ===== IDENTITAS 6 KOLOM PROPORSIONAL ===== */
+    .identity-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .identity-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .identity-col-mentor {
+        grid-column: span 2 / span 2;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .identity-grid {
+        grid-template-columns: 1.1fr 1.0fr 1.0fr 0.7fr 0.85fr 1.85fr;
+      }
+      .identity-col-mentor {
+        grid-column: span 1 / span 1;
+      }
+    }
+
+    .print-only-text {
+      display: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0F172A;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: normal;
+    }
+
+    /* ===== TABEL 9 KOLOM (PROPORSI TEPAT 100%) ===== */
+    .table-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 14px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+    }
+
+    .kttq-table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .kttq-table col.col-no { width: 3.5%; }
+    .kttq-table col.col-date { width: 11%; }
+    .kttq-table col.col-time { width: 14%; }
+    .kttq-table col.col-maqra { width: 12%; }
+    .kttq-table col.col-page { width: 6.5%; }
+    .kttq-table col.col-status { width: 8%; }
+    .kttq-table col.col-nilai { width: 6%; }
+    .kttq-table col.col-resep { width: 27%; }
+    .kttq-table col.col-paraf { width: 12%; }
+
+    .kttq-table thead th {
+      background: var(--kttq-primary);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 6px;
+      border: 1px solid #005F5D;
+      text-align: center;
+      vertical-align: middle;
+      line-height: 1.25;
+    }
+
+    .kttq-table tbody td {
+      padding: 8px 6px;
+      border: 1px solid #CBD5E1;
+      vertical-align: top;
+      font-size: 11.5px;
+      color: #0F172A;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .kttq-table tbody tr:nth-child(even) td {
+      background: #F8FAFC;
+    }
+
+    .cell-input,
+    .cell-select,
+    .cell-textarea {
+      width: 100%;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #0F172A;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 7px;
+      padding: 5px 6px;
+      outline: none;
+    }
+
+    .cell-input:focus,
+    .cell-select:focus,
+    .cell-textarea:focus {
+      border-color: var(--kttq-primary);
+      box-shadow: 0 0 0 2px rgba(0, 122, 120, 0.14);
+    }
+
+    .cell-input:disabled {
+      background: #F1F5F9;
+      color: #334155;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
+
+    .cell-textarea {
+      resize: none;
+      overflow: hidden;
+      min-height: 48px;
+      line-height: 1.4;
+    }
+
+    .verify-thumb {
+      width: 54px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #94A3B8;
+      cursor: pointer;
+      display: block;
+      background: #0F172A;
+    }
+
+    .sig-preview-box {
+      width: 100%;
+      min-height: 54px;
+      background: #FFFFFF;
+      border: 1px dashed #94A3B8;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .sig-preview-box img {
+      max-width: 100%;
+      max-height: 52px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .kttq-audio-player {
+      width: 100%;
+      height: 30px;
+    }
+
+    .print-resep-text {
+      display: none;
+      font-size: 9.5px;
+      line-height: 1.38;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      color: #0F172A;
+    }
+
+    .print-audio-badge {
+      display: none;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #005F5D;
+      background: #E6F4F3;
+      border: 1px solid #99F6E4;
+      border-radius: 5px;
+      padding: 2px 5px;
+      margin-top: 4px;
+    }
+
+    /* ===== MODE EKSPOR PDF A4 LANDSCAPE (.pdf-exporting) ===== */
+    .pdf-exporting {
+      width: 1040px !important;
+      max-width: 1040px !important;
+      padding: 10px 12px !important;
+      background: #FFFFFF !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+    }
+
+    .pdf-exporting .no-print {
+      display: none !important;
+    }
+
+    .pdf-exporting .card-header-banner {
+      flex-direction: row !important;
+      padding: 10px 16px !important;
+      border-radius: 10px !important;
+      box-shadow: none !important;
+    }
+
+    .pdf-exporting .kttq-logo-slot {
+      min-width: 68px !important;
+      max-width: 135px !important;
+      height: 62px !important;
+      padding: 4px !important;
+    }
+
+    .pdf-exporting .identity-grid {
+      grid-template-columns: 1.1fr 1.0fr 1.0fr 0.7fr 0.85fr 1.85fr !important;
+      gap: 6px !important;
+    }
+
+    .pdf-exporting .identity-col-mentor {
+      grid-column: span 1 / span 1 !important;
+    }
+
+    .pdf-exporting .identity-input,
+    .pdf-exporting .identity-select,
+    .pdf-exporting .cat-fase-controls,
+    .pdf-exporting .cell-input,
+    .pdf-exporting .cell-select,
+    .pdf-exporting .cell-textarea,
+    .pdf-exporting .audio-controls-wrap {
+      display: none !important;
+    }
+
+    .pdf-exporting .print-only-text,
+    .pdf-exporting .print-resep-text {
+      display: block !important;
+    }
+
+    .pdf-exporting .print-audio-badge {
+      display: inline-block !important;
+    }
+
+    .pdf-exporting .stats-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+
+    .pdf-exporting .table-scroll-wrap {
+      overflow: visible !important;
+      border-radius: 6px !important;
+    }
+
+    .pdf-exporting .kttq-table {
+      min-width: 100% !important;
+      width: 100% !important;
+    }
+
+    .pdf-exporting .kttq-table thead th {
+      font-size: 8.5px !important;
+      padding: 6px 4px !important;
+    }
+
+    .pdf-exporting .kttq-table tbody td {
+      font-size: 9.5px !important;
+      padding: 5px 4px !important;
+    }
+
+    .pdf-exporting .verify-thumb {
+      width: 48px !important;
+      height: 36px !important;
+    }
+
+    .pdf-exporting.hide-photos-in-print .verify-photo-wrap {
+      display: none !important;
+    }
+
+    /* ===== MEDIA PRINT ===== */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+
+      body {
+        background: #FFFFFF !important;
+        padding-bottom: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #view-beranda,
+      #view-konsultasi {
+        display: none !important;
+      }
+
+      #view-terapi {
+        display: block !important;
+      }
+
+      #card-print-area {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .identity-grid {
+        grid-template-columns: 1.1fr 1.0fr 1.0fr 0.7fr 0.85fr 1.85fr !important;
+        gap: 6px !important;
+      }
+
+      .identity-col-mentor {
+        grid-column: span 1 / span 1 !important;
+      }
+
+      .identity-input,
+      .identity-select,
+      .cat-fase-controls,
+      .cell-input,
+      .cell-select,
+      .cell-textarea,
+      .audio-controls-wrap {
+        display: none !important;
+      }
+
+      .print-only-text,
+      .print-resep-text {
+        display: block !important;
+      }
+
+      .print-audio-badge {
+        display: inline-block !important;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+      }
+
+      .table-scroll-wrap {
+        overflow: visible !important;
+      }
+
+      .kttq-table {
+        min-width: 100% !important;
+        width: 100% !important;
+      }
+
+      .kttq-table thead th {
+        font-size: 8.5px !important;
+        padding: 6px 4px !important;
+      }
+
+      .kttq-table tbody td {
+        font-size: 9.5px !important;
+        padding: 5px 4px !important;
+      }
+
+      .verify-thumb {
+        width: 48px !important;
+        height: 36px !important;
+      }
+
+      #card-print-area.hide-photos-in-print .verify-photo-wrap {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20 md:pb-6">
+
+  <!-- ===== 1. NAVIGASI ATAS / APP BAR (STICKY) ===== -->
+  <header class="no-print sticky top-0 z-40 bg-kttq text-white shadow-md">
+    <div class="max-w-[1280px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+      <!-- Logo Tunggal + Judul Portal -->
+      <button type="button" data-nav="beranda" class="flex items-center gap-2.5 text-left focus:outline-none">
+        <div id="kttq-nav-logo" class="kttq-nav-logo-box" aria-label="Logo Portal KTTQ"></div>
+        <div class="leading-tight">
+          <div class="text-sm sm:text-base font-extrabold tracking-tight">Portal KTTQ</div>
+          <div class="text-[10px] sm:text-[11px] text-kttq-light font-medium hidden sm:block">Klinik Tahsin dan Tilawatil Qur'an</div>
+        </div>
+      </button>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-white/10 p-1 rounded-xl" aria-label="Menu Utama">
+        <button type="button" data-nav="beranda" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold transition">Beranda</button>
+        <button type="button" data-nav="terapi" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold transition">Terapi Berkala</button>
+        <button type="button" data-nav="konsultasi" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold transition">Konsultasi</button>
+      </nav>
+
+      <!-- Indikator Zona Waktu -->
+      <div class="flex items-center gap-2 text-[10.5px] font-bold bg-kttq-dark/60 px-2.5 py-1.5 rounded-lg border border-white/15">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="nav-tz-badge">WITA</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MOBILE BOTTOM NAVIGATION BAR ===== -->
+  <nav class="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-lg grid grid-cols-3" aria-label="Navigasi Bawah HP">
+    <button type="button" data-nav="beranda" class="mobile-nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10.5px] font-bold transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/></svg>
+      <span>Beranda</span>
+    </button>
+    <button type="button" data-nav="terapi" class="mobile-nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10.5px] font-bold transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.25v13m0-13C10.83 5.47 9.25 5 7.5 5S4.17 5.47 3 6.25v13C4.17 18.47 5.75 18 7.5 18s3.33.47 4.5 1.25m0-13C13.17 5.47 14.75 5 16.5 5s3.33.47 4.5 1.25v13C19.83 18.47 18.25 18 16.5 18s-3.33.47-4.5 1.25"/></svg>
+      <span>Terapi Berkala</span>
+    </button>
+    <button type="button" data-nav="konsultasi" class="mobile-nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10.5px] font-bold transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.8L3 20l1.15-3.45A7.68 7.68 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+      <span>Konsultasi</span>
+    </button>
+  </nav>
+
+  <!-- ===== KONTEN UTAMA SPA ===== -->
+  <main class="max-w-[1280px] mx-auto px-3 sm:px-5 pt-4 sm:pt-6">
+
+    <!-- ================= VIEW 1: BERANDA PORTAL KTTQ ================= -->
+    <section id="view-beranda" class="space-y-5">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-kttq to-kttq-dark text-white p-6 sm:p-10 shadow-lg">
+        <div class="relative z-10 max-w-2xl space-y-3">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[11px] font-semibold backdrop-blur-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
+            Tersimpan Offline &amp; Anti-Refresh
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Selamat Datang di Portal KTTQ — Klinik Tahsin dan Tilawatil Qur'an
+          </h1>
+          <p class="text-xs sm:text-sm text-kttq-light leading-relaxed">
+            Kelola pemantauan sesi <strong>Terapi Berkala</strong> lengkap dengan verifikasi kamera langsung, Timer Watch otomatis, rekaman suara mentor, tanda tangan digital, ekspor PDF A4 Landscape, serta layanan <strong>Konsultasi</strong> dalam satu aplikasi terpadu.
+          </p>
+        </div>
+        <div class="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute right-20 -top-10 w-32 h-32 rounded-full bg-white/5"></div>
+      </div>
+
+      <!-- Ringkasan Cepat (Mini Stats) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pertemuan Tercatat</div>
+          <div id="home-stat-meetings" class="text-2xl sm:text-3xl font-extrabold text-kttq mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Status Lancar (L)</div>
+          <div id="home-stat-l" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Riwayat Konsultasi</div>
+          <div id="home-stat-consults" class="text-2xl sm:text-3xl font-extrabold text-kttq-dark mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Zona Waktu</div>
+          <div id="home-stat-tz" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">WITA</div>
+        </div>
+      </div>
+
+      <!-- 2 Kartu Menu Utama -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <!-- Kartu 1: Terapi Berkala -->
+        <button type="button" data-nav="terapi" class="group text-left bg-white hover:bg-kttq-light/40 border border-slate-200 hover:border-kttq rounded-3xl p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div class="flex items-start gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-kttq-light text-kttq flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.25v13m0-13C10.83 5.47 9.25 5 7.5 5S4.17 5.47 3 6.25v13C4.17 18.47 5.75 18 7.5 18s3.33.47 4.5 1.25m0-13C13.17 5.47 14.75 5 16.5 5s3.33.47 4.5 1.25v13C19.83 18.47 18.25 18 16.5 18s-3.33.47-4.5 1.25"/></svg>
+            </div>
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Terapi Berkala</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                Buka <strong>Kartu Rekam Berkala KTTQ</strong> lengkap dengan verifikasi wajah kamera depan (alur ketat), Timer Watch anti-refresh, catatan resep, rekaman suara mentor lantang, paraf digital, dan ekspor PDF A4 Landscape.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-xs font-bold text-kttq">Buka Kartu Rekam Berkala</span>
+            <span class="w-8 h-8 rounded-full bg-kttq text-white flex items-center justify-center group-hover:translate-x-1 transition">→</span>
+          </div>
+        </button>
+
+        <!-- Kartu 2: Konsultasi -->
+        <button type="button" data-nav="konsultasi" class="group text-left bg-white hover:bg-kttq-light/40 border border-slate-200 hover:border-kttq rounded-3xl p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div class="flex items-start gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.8L3 20l1.15-3.45A7.68 7.68 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            </div>
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Konsultasi</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                Kirim pertanyaan seputar Tahsin Dasar, Perbaikan Tajwid/Makhraj, Tilawah/Irama, atau Program Terapi. Simpan riwayat lokal dan kirim langsung ke WhatsApp mentor secara terformat.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-xs font-bold text-emerald-700">Buka Layanan Konsultasi</span>
+            <span class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center group-hover:translate-x-1 transition">→</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: TERAPI BERKALA (KARTU REKAM BERKALA) ================= -->
+    <section id="view-terapi" class="hidden space-y-3 sm:space-y-4">
+      <!-- Bar Tombol Kembali + Toolbar Aksi -->
+      <div class="no-print bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3 shadow-xs space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" data-nav="beranda" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            ← Kembali ke Beranda
+          </button>
+          <span id="save-status" class="text-[10.5px] font-semibold text-emerald-700">● Tersimpan otomatis di perangkat</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:flex lg:flex-wrap lg:items-center lg:justify-between gap-2">
+          <div class="contents lg:flex lg:flex-wrap lg:items-center lg:gap-2">
+            <button id="btn-add-row" type="button" class="min-h-[38px] px-3 py-2 rounded-xl bg-kttq hover:bg-kttq-dark text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+              ＋ Tambah Pertemuan
+            </button>
+            <button id="btn-toggle-photo-print" type="button" class="min-h-[38px] px-3 py-2 rounded-xl bg-kttq-light hover:bg-[#d2ecea] text-kttq-dark border border-[#99d8d5] text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <span id="photo-toggle-icon">👁</span> <span id="photo-toggle-label">Foto PDF: Tampil</span>
+            </button>
+            <button id="btn-export-json" type="button" class="min-h-[38px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              ↓ Ekspor JSON
+            </button>
+            <button id="btn-import-json" type="button" class="min-h-[38px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              ↑ Impor JSON
+            </button>
+            <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+          <div class="contents lg:flex lg:flex-wrap lg:items-center lg:gap-2">
+            <button id="btn-export-csv" type="button" class="min-h-[38px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              📊 Unduh CSV
+            </button>
+            <button id="btn-print" type="button" class="min-h-[38px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              🖨 Cetak
+            </button>
+            <button id="btn-export-pdf" type="button" class="col-span-2 sm:col-span-2 lg:col-span-1 min-h-[38px] px-4 py-2 rounded-xl bg-kttq-dark hover:bg-[#004a48] text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+              📄 Simpan PDF (A4)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AREA CETAK & EKSPOR PDF KARTU REKAM BERKALA -->
+      <div id="card-print-area" class="space-y-3">
+        <!-- Header Kartu dengan LOGO TUNGGAL (#kttq-logo-slot) -->
+        <div class="card-header-banner flex items-center gap-4 bg-gradient-to-r from-kttq to-kttq-dark text-white p-4 sm:p-5 rounded-2xl shadow-sm">
+          <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+            <div id="kttq-logo-slot" class="kttq-logo-slot" aria-label="Logo KTTQ"></div>
+            <div class="no-print flex items-center gap-1">
+              <button id="btn-upload-logo" type="button" class="px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 text-white text-[9.5px] font-semibold transition">
+                Ganti Logo
+              </button>
+              <button id="btn-reset-logo" type="button" class="hidden px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 text-white text-[9.5px] font-semibold transition">
+                Reset
+              </button>
+              <input id="input-upload-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+            </div>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="text-lg sm:text-2xl font-extrabold tracking-wide leading-tight">KARTU REKAM BERKALA</h2>
+            <p class="text-[11px] sm:text-sm font-medium text-kttq-light mt-0.5">Klinik Tahsin dan Tilawatil Qur'an (KTTQ)</p>
+          </div>
+        </div>
+
+        <!-- Identitas 6 Kolom Proporsional -->
+        <div class="identity-grid">
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col gap-1 min-w-0">
+            <label class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500" for="field-nama">Nama Terbina</label>
+            <input id="field-nama" type="text" class="identity-input w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 outline-none focus:border-kttq focus:bg-white" placeholder="Nama terbina" />
+            <div id="print-nama" class="print-only-text">-</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col gap-1 min-w-0">
+            <label class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500" for="field-wali">Nama Wali Terbina</label>
+            <input id="field-wali" type="text" class="identity-input w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 outline-none focus:border-kttq focus:bg-white" placeholder="Nama wali" />
+            <div id="print-wali" class="print-only-text">-</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col gap-1 min-w-0">
+            <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">Kategori &amp; Fase</span>
+            <div class="cat-fase-controls grid grid-cols-2 gap-1">
+              <select id="field-kategori" class="identity-select w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-1.5 py-1.5 outline-none focus:border-kttq">
+                <option value="Penawar">Penawar</option>
+                <option value="Pulih">Pulih</option>
+                <option value="Prima">Prima</option>
+              </select>
+              <select id="field-fase" class="identity-select w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-1.5 py-1.5 outline-none focus:border-kttq">
+                <option value="F1">F1</option>
+                <option value="F2">F2</option>
+                <option value="F3">F3</option>
+              </select>
+            </div>
+            <div id="print-kategori-fase" class="print-only-text">Penawar - F1</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col gap-1 min-w-0">
+            <label class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500" for="field-gender">Gender</label>
+            <select id="field-gender" class="identity-select w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-1.5 py-1.5 outline-none focus:border-kttq">
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+            <div id="print-gender" class="print-only-text">Laki-laki</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col gap-1 min-w-0">
+            <label class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500" for="field-bulan">Bulan &amp; Tahun</label>
+            <input id="field-bulan" type="text" class="identity-input w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 outline-none focus:border-kttq focus:bg-white" placeholder="Desember 2026" />
+            <div id="print-bulan" class="print-only-text">-</div>
+          </div>
+          <div class="identity-col-mentor bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col gap-1 min-w-0">
+            <label class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500" for="field-mentor">Mentor / Pendamping</label>
+            <input id="field-mentor" type="text" class="identity-input w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 outline-none focus:border-kttq focus:bg-white" placeholder="Nama lengkap mentor / pendamping" />
+            <div id="print-mentor" class="print-only-text">-</div>
+          </div>
+        </div>
+
+        <!-- Statistik 4 Kolom -->
+        <div class="stats-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Pertemuan</span>
+            <span id="stat-total" class="text-xl sm:text-2xl font-extrabold text-slate-800 mt-0.5">0</span>
+          </div>
+          <div class="bg-kttq-light border border-[#99d8d5] rounded-xl p-2.5 sm:p-3 flex flex-col justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-kttq-dark">Lancar (L)</span>
+            <span id="stat-l" class="text-xl sm:text-2xl font-extrabold text-kttq mt-0.5">0</span>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Ulang (U)</span>
+            <span id="stat-u" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-0.5">0</span>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-rose-800">Perlu Tajwid (T)</span>
+            <span id="stat-t" class="text-xl sm:text-2xl font-extrabold text-rose-600 mt-0.5">0</span>
+          </div>
+        </div>
+
+        <p class="no-print md:hidden text-[10.5px] font-medium text-slate-500 px-1">
+          ↔ Geser tabel ke samping untuk melihat seluruh kolom (termasuk Resep &amp; Paraf Mentor).
+        </p>
+
+        <!-- Tabel 9 Kolom Proporsional 100% -->
+        <div class="table-scroll-wrap shadow-xs">
+          <table class="kttq-table">
+            <colgroup>
+              <col class="col-no" />
+              <col class="col-date" />
+              <col class="col-time" />
+              <col class="col-maqra" />
+              <col class="col-page" />
+              <col class="col-status" />
+              <col class="col-nilai" />
+              <col class="col-resep" />
+              <col class="col-paraf" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>NO</th>
+                <th>HARI &amp;<br />TANGGAL</th>
+                <th>PUKUL &amp;<br />VERIFIKASI</th>
+                <th>DOSIS<br />MAQRA</th>
+                <th>HAL /<br />AYAT</th>
+                <th>STATUS</th>
+                <th>NILAI</th>
+                <th>RESEP</th>
+                <th>PARAF<br />MENTOR</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Footer Keterangan Nilai -->
+        <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-[10.5px] sm:text-xs font-semibold text-slate-700 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="font-bold text-kttq-dark uppercase tracking-wider">Keterangan Nilai:</span>
+            <span><strong>A+</strong> = 95-99</span>
+            <span><strong>A</strong> = 91-94</span>
+            <span><strong>B+</strong> = 85-90</span>
+            <span><strong>B</strong> = 81-84</span>
+            <span><strong>C</strong> = 75-80</span>
+          </div>
+          <span class="text-[10px] font-medium text-slate-400">KTTQ • Kartu Rekam Berkala</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: KONSULTASI ================= -->
+    <section id="view-konsultasi" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Layanan Konsultasi KTTQ</h1>
+          <p class="text-xs sm:text-sm text-slate-600">Catat kebutuhan konsultasi Anda atau kirim langsung melalui WhatsApp.</p>
+        </div>
+        <button type="button" data-nav="beranda" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          ← Kembali ke Beranda
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Formulir Konsultasi -->
+        <form id="consult-form" class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3.5">
+          <h2 class="text-sm font-extrabold text-kttq-dark uppercase tracking-wider">Formulir Konsultasi</h2>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="c-nama">Nama Lengkap / Terbina *</label>
+            <input id="c-nama" required type="text" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-kttq focus:bg-white" placeholder="Contoh: Ahmad Fauzan" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="c-wali">Nama Wali (Opsional)</label>
+            <input id="c-wali" type="text" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-kttq focus:bg-white" placeholder="Nama orang tua / wali" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="c-wa">Nomor WhatsApp *</label>
+            <input id="c-wa" required type="tel" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-kttq focus:bg-white" placeholder="08xxxxxxxxxx atau 628xxxxxxxxxx" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="c-jenis">Jenis Konsultasi</label>
+            <select id="c-jenis" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-kttq focus:bg-white">
+              <option value="Tahsin Dasar">Tahsin Dasar</option>
+              <option value="Perbaikan Tajwid/Makhraj">Perbaikan Tajwid/Makhraj</option>
+              <option value="Tilawah/Irama">Tilawah/Irama</option>
+              <option value="Konsultasi Program Terapi">Konsultasi Program Terapi</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="c-waktu">Waktu Pilihan</label>
+            <input id="c-waktu" type="text" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-kttq focus:bg-white" placeholder="Contoh: Sabtu pagi / Ba'da Ashar" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="c-deskripsi">Deskripsi Keluhan / Pertanyaan *</label>
+            <textarea id="c-deskripsi" required rows="3" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-kttq focus:bg-white resize-none" placeholder="Jelaskan kendala bacaan atau pertanyaan Anda..."></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button type="submit" class="min-h-[42px] px-4 py-2 rounded-xl bg-kttq hover:bg-kttq-dark text-white text-xs font-bold shadow-xs transition">
+              Simpan Catatan Konsultasi
+            </button>
+            <button type="button" id="btn-send-wa" class="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+              Kirim via WhatsApp
+            </button>
+          </div>
+        </form>
+
+        <!-- Daftar Riwayat Konsultasi -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-kttq-dark uppercase tracking-wider">Riwayat Konsultasi</h2>
+            <span id="consult-count-badge" class="px-2.5 py-0.5 rounded-full bg-kttq-light text-kttq-dark text-[11px] font-bold">0 item</span>
+          </div>
+          <div id="consult-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== MODAL VERIFIKASI WAJAH ALUR KETAT (TANPA INPUT FILE / GALERI) ===== -->
+  <div id="verify-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 p-3">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-200">
+      <div class="bg-kttq text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold">Verifikasi Wajah Murid (Alur Ketat)</h3>
+          <p class="text-[11px] text-kttq-light">Khusus kamera depan langsung • Tanpa galeri</p>
+        </div>
+        <button id="btn-close-verify" type="button" class="text-white/80 hover:text-white text-xl leading-none px-1">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="relative bg-slate-950 rounded-xl overflow-hidden aspect-[4/3] flex items-center justify-center">
+          <video id="verify-video" autoplay playsinline muted class="w-full h-full object-cover transform scale-x-[-1] hidden"></video>
+          <div id="verify-placeholder" class="text-center px-5 py-4 text-slate-200 space-y-2">
+            <div class="text-3xl">📷</div>
+            <p id="verify-status-msg" class="text-xs font-medium leading-relaxed">Menghubungkan ke kamera depan langsung...</p>
+            <p id="verify-hint-msg" class="hidden text-[10.5px] text-amber-300 leading-snug">
+              Pastikan halaman dibuka melalui <strong>HTTPS</strong> atau <strong>localhost</strong> (bukan di dalam iframe Google Sites) dan izinkan akses kamera pada browser.
+            </p>
+          </div>
+          <span id="verify-live-badge" class="hidden absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+            ● Kamera Aktif
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-retry-verify" type="button" class="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+            ↻ Coba Lagi
+          </button>
+          <button id="btn-cancel-verify" type="button" class="min-h-[42px] px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition">
+            Batal
+          </button>
+          <button id="btn-capture-verify" type="button" disabled class="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-kttq hover:bg-kttq-dark disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold transition">
+            Ambil Foto &amp; Mulai
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL PREVIEW FOTO VERIFIKASI ===== -->
+  <div id="photo-preview-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/80 p-3">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="bg-kttq-dark text-white px-4 py-2.5 flex items-center justify-between">
+        <span class="text-xs font-bold">Bukti Verifikasi Wajah Murid</span>
+        <button id="btn-close-photo-preview" type="button" class="text-white text-xl leading-none px-1">&times;</button>
+      </div>
+      <div class="p-3 bg-slate-950 flex items-center justify-center">
+        <img id="photo-preview-img" src="" alt="Foto Verifikasi" class="max-h-[70vh] w-auto rounded-lg object-contain" />
+      </div>
+      <div id="photo-preview-caption" class="px-4 py-2 text-[11px] font-semibold text-slate-600 text-center bg-slate-50"></div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL PARAF MENTOR (HITAM PEKAT 6PX) ===== -->
+  <div id="sig-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 p-3">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-200">
+      <div class="bg-kttq text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold">Paraf Mentor</h3>
+          <p class="text-[11px] text-kttq-light">Tinta hitam pekat 6px</p>
+        </div>
+        <button id="btn-close-sig" type="button" class="text-white/80 hover:text-white text-xl leading-none px-1">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="border-2 border-dashed border-slate-300 rounded-xl bg-white overflow-hidden touch-none">
+          <canvas id="sig-canvas" class="w-full h-[210px] block cursor-crosshair"></canvas>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-clear-sig" type="button" class="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+            Bersihkan
+          </button>
+          <button id="btn-save-sig" type="button" class="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-kttq hover:bg-kttq-dark text-white text-xs font-bold transition">
+            Simpan Paraf
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST NOTIFICATION ===== -->
+  <div id="toast" class="no-print fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold shadow-xl"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'portal_kttq_state_v1';
+      const MAX_TIMER_SECONDS = 90 * 60; // 90 menit auto-stop
+      const MAX_AUDIO_SECONDS = 120; // 2 menit auto-stop
+      const NILAI_OPTIONS = ['', 'A+', 'A', 'B+', 'B', 'C'];
+      const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+      const state = {
+        activeView: 'beranda',
+        profile: {
+          nama: '',
+          wali: '',
+          kategori: 'Penawar',
+          fase: 'F1',
+          gender: 'Laki-laki',
+          bulan: 'Desember 2026',
+          mentor: ''
+        },
+        customLogo: '',
+        showPhotosInPdf: true,
+        meetings: [],
+        consultations: []
+      };
+
+      // ===== DOM REFS =====
+      const views = {
+        beranda: document.getElementById('view-beranda'),
+        terapi: document.getElementById('view-terapi'),
+        konsultasi: document.getElementById('view-konsultasi')
+      };
+
+      const cardPrintArea = document.getElementById('card-print-area');
+      const tableBody = document.getElementById('table-body');
+      const saveStatus = document.getElementById('save-status');
+      const toastEl = document.getElementById('toast');
+
+      const navTzBadge = document.getElementById('nav-tz-badge');
+      const homeStatTz = document.getElementById('home-stat-tz');
+      const homeStatMeetings = document.getElementById('home-stat-meetings');
+      const homeStatL = document.getElementById('home-stat-l');
+      const homeStatConsults = document.getElementById('home-stat-consults');
+
+      const fieldNama = document.getElementById('field-nama');
+      const fieldWali = document.getElementById('field-wali');
+      const fieldKategori = document.getElementById('field-kategori');
+      const fieldFase = document.getElementById('field-fase');
+      const fieldGender = document.getElementById('field-gender');
+      const fieldBulan = document.getElementById('field-bulan');
+      const fieldMentor = document.getElementById('field-mentor');
+
+      const printNama = document.getElementById('print-nama');
+      const printWali = document.getElementById('print-wali');
+      const printKategoriFase = document.getElementById('print-kategori-fase');
+      const printGender = document.getElementById('print-gender');
+      const printBulan = document.getElementById('print-bulan');
+      const printMentor = document.getElementById('print-mentor');
+
+      const statTotal = document.getElementById('stat-total');
+      const statL = document.getElementById('stat-l');
+      const statU = document.getElementById('stat-u');
+      const statT = document.getElementById('stat-t');
+
+      const btnResetLogo = document.getElementById('btn-reset-logo');
+      const inputUploadLogo = document.getElementById('input-upload-logo');
+
+      // Verify Modal Refs
+      const verifyModal = document.getElementById('verify-modal');
+      const verifyVideo = document.getElementById('verify-video');
+      const verifyPlaceholder = document.getElementById('verify-placeholder');
+      const verifyStatusMsg = document.getElementById('verify-status-msg');
+      const verifyHintMsg = document.getElementById('verify-hint-msg');
+      const verifyLiveBadge = document.getElementById('verify-live-badge');
+      const btnCaptureVerify = document.getElementById('btn-capture-verify');
+
+      // Photo Preview Modal Refs
+      const photoPreviewModal = document.getElementById('photo-preview-modal');
+      const photoPreviewImg = document.getElementById('photo-preview-img');
+      const photoPreviewCaption = document.getElementById('photo-preview-caption');
+
+      // Signature Modal Refs
+      const sigModal = document.getElementById('sig-modal');
+      const sigCanvas = document.getElementById('sig-canvas');
+      const sigCtx = sigCanvas.getContext('2d');
+
+      // Consultation Refs
+      const consultForm = document.getElementById('consult-form');
+      const consultList = document.getElementById('consult-list');
+      const consultCountBadge = document.getElementById('consult-count-badge');
+
+      let verifyStream = null;
+      let activeVerifyIdx = -1;
+      let activeSigIdx = -1;
+      let isDrawingSig = false;
+
+      // Audio Recording Refs
+      let mediaRecorder = null;
+      let activeRecordIdx = -1;
+      let recordChunks = [];
+      let recordStream = null;
+      let recordAudioCtx = null;
+      let recordStartMs = 0;
+      let recordInterval = null;
+      let playbackAudioCtx = null;
+      const playbackNodes = new WeakMap();
+
+      // ===== HELPERS =====
+      function getTimezoneLabel() {
+        try {
+          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+          if (tz === 'Asia/Jakarta' || tz === 'Asia/Pontianak') return 'WIB';
+          if (tz === 'Asia/Makassar') return 'WITA';
+          if (tz === 'Asia/Jayapura') return 'WIT';
+        } catch (e) {}
+        const offsetMin = -new Date().getTimezoneOffset();
+        if (offsetMin === 420) return 'WIB';
+        if (offsetMin === 480) return 'WITA';
+        if (offsetMin === 540) return 'WIT';
+        return 'WITA';
+      }
+
+      function getTodayIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getDayNameFromIso(iso) {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '-';
+        const [y, m, d] = iso.split('-').map(Number);
+        return DAY_NAMES[new Date(y, m - 1, d).getDay()] || '-';
+      }
+
+      function formatClockDot(date) {
+        return `${String(date.getHours()).padStart(2, '0')}.${String(date.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function formatDuration(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function escapeAttr(str) {
+        return String(str || '').replace(/"/g, '&quot;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2800);
+      }
+
+      // ===== NAVIGASI SPA =====
+      function switchView(viewName) {
+        if (!views[viewName]) return;
+        state.activeView = viewName;
+        Object.keys(views).forEach((key) => {
+          views[key].classList.toggle('hidden', key !== viewName);
+        });
+
+        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+          const active = btn.dataset.nav === viewName;
+          btn.className = active
+            ? 'nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold bg-white text-kttq-dark shadow-xs transition'
+            : 'nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold text-white/90 hover:bg-white/15 transition';
+        });
+
+        document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+          const active = btn.dataset.nav === viewName;
+          btn.className = active
+            ? 'mobile-nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10.5px] font-bold text-kttq bg-kttq-light/60 transition'
+            : 'mobile-nav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10.5px] font-semibold text-slate-500 transition';
+        });
+
+        saveState();
+        updateAllStats();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // ===== MODEL DATA =====
+      function createDefaultMeeting() {
+        const today = getTodayIso();
+        return {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          date: today,
+          dayName: getDayNameFromIso(today),
+          maqra: '',
+          page: '',
+          status: 'L',
+          nilai: '',
+          resep: '',
+          audioDataUrl: '',
+          audioDuration: 0,
+          audioBoost: 1.5,
+          signature: '',
+          verifyPhoto: '',
+          verifyAt: '',
+          isDateLocked: false,
+          timerStatus: 'idle',
+          timerStartMs: null,
+          timerAccumulatedMs: 0,
+          startTimeFormatted: '',
+          endTimeFormatted: '',
+          displayRange: ''
+        };
+      }
+
+      function normalizeMeeting(m) {
+        const dateVal = m && m.date ? String(m.date) : getTodayIso();
+        const rawStatus = m && m.timerStatus ? String(m.timerStatus) : 'idle';
+        return {
+          id: m && m.id ? String(m.id) : `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          date: dateVal,
+          dayName: m && m.dayName ? String(m.dayName) : getDayNameFromIso(dateVal),
+          maqra: m && m.maqra ? String(m.maqra) : '',
+          page: m && m.page ? String(m.page) : '',
+          status: m && ['L', 'U', 'T'].includes(m.status) ? m.status : 'L',
+          nilai: m && NILAI_OPTIONS.includes(m.nilai) ? m.nilai : '',
+          resep: m && m.resep ? String(m.resep) : '',
+          audioDataUrl: m && m.audioDataUrl ? String(m.audioDataUrl) : '',
+          audioDuration: Number((m && m.audioDuration) || 0),
+          audioBoost: m && [1, 1.5, 2].includes(Number(m.audioBoost)) ? Number(m.audioBoost) : 1.5,
+          signature: m && m.signature ? String(m.signature) : '',
+          verifyPhoto: m && m.verifyPhoto ? String(m.verifyPhoto) : '',
+          verifyAt: m && m.verifyAt ? String(m.verifyAt) : '',
+          isDateLocked: Boolean(m && m.isDateLocked),
+          timerStatus: ['idle', 'running', 'paused', 'done'].includes(rawStatus) ? rawStatus : 'idle',
+          timerStartMs: m && m.timerStartMs ? Number(m.timerStartMs) : null,
+          timerAccumulatedMs: m && typeof m.timerAccumulatedMs === 'number' ? m.timerAccumulatedMs : 0,
+          startTimeFormatted: m && m.startTimeFormatted ? String(m.startTimeFormatted) : '',
+          endTimeFormatted: m && m.endTimeFormatted ? String(m.endTimeFormatted) : '',
+          displayRange: m && m.displayRange ? String(m.displayRange) : ''
+        };
+      }
+
+      // ===== LOCAL STORAGE =====
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          saveStatus.textContent = `● Tersimpan otomatis (${formatClockDot(new Date())} ${getTimezoneLabel()})`;
+          saveStatus.className = 'text-[10.5px] font-semibold text-emerald-700';
+        } catch (err) {
+          saveStatus.textContent = '⚠ Memori browser penuh! Segera Ekspor JSON.';
+          saveStatus.className = 'text-[10.5px] font-bold text-rose-600';
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.meetings = [createDefaultMeeting()];
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.activeView && views[parsed.activeView]) state.activeView = parsed.activeView;
+          if (parsed && parsed.profile) state.profile = { ...state.profile, ...parsed.profile };
+          state.customLogo = parsed && parsed.customLogo ? String(parsed.customLogo) : '';
+          state.showPhotosInPdf = parsed && typeof parsed.showPhotosInPdf === 'boolean' ? parsed.showPhotosInPdf : true;
+          state.meetings = Array.isArray(parsed && parsed.meetings) && parsed.meetings.length > 0
+            ? parsed.meetings.map(normalizeMeeting)
+            : [createDefaultMeeting()];
+          state.consultations = Array.isArray(parsed && parsed.consultations) ? parsed.consultations : [];
+        } catch (e) {
+          state.meetings = [createDefaultMeeting()];
+        }
+      }
+
+      // ===== LOGO TUNGGAL (slot.replaceChildren()) & AUTO-TRIM HD =====
+      function getDefaultLogoSvg() {
+        return `
+          <svg viewBox="0 0 80 80" width="64" height="64" role="img" aria-label="Logo KTTQ">
+            <rect x="4" y="4" width="72" height="72" rx="16" fill="#E6F4F3" stroke="#007A78" stroke-width="4" />
+            <path d="M22 28C22 28 31 24 40 31C49 24 58 28 58 28V50C58 50 49 46 40 53C31 46 22 50 22 50V28Z" fill="#FFFFFF" stroke="#005F5D" stroke-width="3.2" stroke-linejoin="round" />
+            <line x1="40" y1="31" x2="40" y2="53" stroke="#005F5D" stroke-width="2.5" />
+            <text x="40" y="67" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="800" fill="#005F5D">KTTQ</text>
+          </svg>
+        `;
+      }
+
+      function renderBrandLogos(logoDataUrl) {
+        const navLogo = document.getElementById('kttq-nav-logo');
+        const cardLogo = document.getElementById('kttq-logo-slot');
+
+        [navLogo, cardLogo].forEach((slot) => {
+          if (!slot) return;
+          slot.replaceChildren();
+          if (logoDataUrl) {
+            const img = document.createElement('img');
+            img.src = logoDataUrl;
+            img.alt = 'Logo KTTQ';
+            img.decoding = 'sync';
+            slot.appendChild(img);
+          } else {
+            slot.innerHTML = getDefaultLogoSvg();
+          }
+        });
+
+        btnResetLogo.classList.toggle('hidden', !logoDataUrl);
+      }
+
+      function autoTrimAndScaleLogo(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+              const natW = img.naturalWidth || 400;
+              const natH = img.naturalHeight || 400;
+              const temp = document.createElement('canvas');
+              temp.width = natW;
+              temp.height = natH;
+              const tCtx = temp.getContext('2d', { willReadFrequently: true });
+              tCtx.drawImage(img, 0, 0, natW, natH);
+
+              let minX = 0, minY = 0, maxX = natW - 1, maxY = natH - 1;
+              try {
+                const data = tCtx.getImageData(0, 0, natW, natH).data;
+                let found = false, lx = natW, ly = natH, rx = 0, ry = 0;
+                for (let y = 0; y < natH; y++) {
+                  for (let x = 0; x < natW; x++) {
+                    const i = (y * natW + x) * 4;
+                    const isTrans = data[i + 3] < 20;
+                    const isWhite = data[i] > 245 && data[i + 1] > 245 && data[i + 2] > 245 && data[i + 3] > 200;
+                    if (!isTrans && !isWhite) {
+                      found = true;
+                      if (x < lx) lx = x;
+                      if (x > rx) rx = x;
+                      if (y < ly) ly = y;
+                      if (y > ry) ry = y;
+                    }
+                  }
+                }
+                if (found) { minX = lx; minY = ly; maxX = rx; maxY = ry; }
+              } catch (e) {}
+
+              const cropW = Math.max(1, maxX - minX + 1);
+              const cropH = Math.max(1, maxY - minY + 1);
+              const scale = Math.min(1, 600 / Math.max(cropW, cropH));
+              const drawW = Math.round(cropW * scale);
+              const drawH = Math.round(cropH * scale);
+              const pad = Math.round(Math.max(drawW, drawH) * 0.02);
+
+              const out = document.createElement('canvas');
+              out.width = drawW + pad * 2;
+              out.height = drawH + pad * 2;
+              const oCtx = out.getContext('2d');
+              oCtx.imageSmoothingEnabled = true;
+              oCtx.imageSmoothingQuality = 'high';
+              oCtx.drawImage(temp, minX, minY, cropW, cropH, pad, pad, drawW, drawH);
+              resolve(out.toDataURL('image/png'));
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // ===== SINKRONISASI UI & STATISTIK =====
+      function syncProfileUI() {
+        fieldNama.value = state.profile.nama || '';
+        fieldWali.value = state.profile.wali || '';
+        fieldKategori.value = state.profile.kategori || 'Penawar';
+        fieldFase.value = state.profile.fase || 'F1';
+        fieldGender.value = state.profile.gender || 'Laki-laki';
+        fieldBulan.value = state.profile.bulan || '';
+        fieldMentor.value = state.profile.mentor || '';
+
+        printNama.textContent = state.profile.nama || '-';
+        printWali.textContent = state.profile.wali || '-';
+        printKategoriFase.textContent = `${state.profile.kategori || 'Penawar'} - ${state.profile.fase || 'F1'}`;
+        printGender.textContent = state.profile.gender || '-';
+        printBulan.textContent = state.profile.bulan || '-';
+        printMentor.textContent = state.profile.mentor || '-';
+      }
+
+      function updateAllStats() {
+        const total = state.meetings.length;
+        const lCount = state.meetings.filter((m) => m.status === 'L').length;
+        const uCount = state.meetings.filter((m) => m.status === 'U').length;
+        const tCount = state.meetings.filter((m) => m.status === 'T').length;
+        statTotal.textContent = total;
+        statL.textContent = lCount;
+        statU.textContent = uCount;
+        statT.textContent = tCount;
+
+        homeStatMeetings.textContent = total;
+        homeStatL.textContent = lCount;
+        homeStatConsults.textContent = state.consultations.length;
+        const tz = getTimezoneLabel();
+        navTzBadge.textContent = tz;
+        homeStatTz.textContent = tz;
+      }
+
+      function syncPhotoPrintSetting() {
+        const label = document.getElementById('photo-toggle-label');
+        const icon = document.getElementById('photo-toggle-icon');
+        if (state.showPhotosInPdf) {
+          cardPrintArea.classList.remove('hide-photos-in-print');
+          label.textContent = 'Foto PDF: Tampil';
+          icon.textContent = '👁';
+        } else {
+          cardPrintArea.classList.add('hide-photos-in-print');
+          label.textContent = 'Foto PDF: Sembunyi';
+          icon.textContent = '🙈';
+        }
+      }
+
+      // ===== TIMER WATCH (ANTI-REFRESH & AUTO-RESUME) =====
+      function getElapsedSeconds(m) {
+        const baseMs = m.timerAccumulatedMs || 0;
+        if (m.timerStatus === 'running' && m.timerStartMs) {
+          return Math.min(MAX_TIMER_SECONDS, Math.floor((baseMs + Math.max(0, Date.now() - m.timerStartMs)) / 1000));
+        }
+        return Math.min(MAX_TIMER_SECONDS, Math.floor(baseMs / 1000));
+      }
+
+      function reconcileTimers(showNotice = false) {
+        const MAX_MS = MAX_TIMER_SECONDS * 1000;
+        let resumed = 0;
+        let stopped = false;
+
+        state.meetings.forEach((m) => {
+          if (m.timerStatus === 'running' && m.timerStartMs) {
+            const elapsedMs = (m.timerAccumulatedMs || 0) + Math.max(0, Date.now() - m.timerStartMs);
+            if (elapsedMs >= MAX_MS) {
+              m.timerAccumulatedMs = MAX_MS;
+              m.timerStatus = 'done';
+              m.timerStartMs = null;
+              const endStr = formatClockDot(new Date());
+              m.endTimeFormatted = endStr;
+              m.displayRange = `${m.startTimeFormatted || endStr}-${endStr} ${getTimezoneLabel()}`;
+              stopped = true;
+            } else {
+              resumed += 1;
+            }
+          }
+        });
+
+        if (stopped) {
+          saveState();
+          renderTable();
+          showToast('Timer melewati 90 menit & berhenti otomatis.');
+        } else if (showNotice && resumed > 0) {
+          renderTable();
+          showToast(`${resumed} Timer Watch aktif dilanjutkan otomatis.`);
+        }
+      }
+
+      function startTimer(idx) {
+        const m = state.meetings[idx];
+        if (!m) return;
+        m.timerStatus = 'running';
+        m.timerStartMs = Date.now();
+        m.timerAccumulatedMs = 0;
+        m.startTimeFormatted = formatClockDot(new Date());
+        m.endTimeFormatted = '';
+        m.displayRange = '';
+        saveState();
+        renderTable();
+      }
+
+      function pauseTimer(idx) {
+        const m = state.meetings[idx];
+        if (!m || m.timerStatus !== 'running') return;
+        const delta = m.timerStartMs ? Math.max(0, Date.now() - m.timerStartMs) : 0;
+        m.timerAccumulatedMs = Math.min(MAX_TIMER_SECONDS * 1000, (m.timerAccumulatedMs || 0) + delta);
+        m.timerStartMs = null;
+        m.timerStatus = 'paused';
+        saveState();
+        renderTable();
+      }
+
+      function resumeTimer(idx) {
+        const m = state.meetings[idx];
+        if (!m || m.timerStatus !== 'paused') return;
+        m.timerStatus = 'running';
+        m.timerStartMs = Date.now();
+        saveState();
+        renderTable();
+      }
+
+      function stopTimer(idx, isAuto = false) {
+        const m = state.meetings[idx];
+        if (!m) return;
+        if (m.timerStatus === 'running' && m.timerStartMs) {
+          m.timerAccumulatedMs = Math.min(MAX_TIMER_SECONDS * 1000, (m.timerAccumulatedMs || 0) + Math.max(0, Date.now() - m.timerStartMs));
+        }
+        m.timerStatus = 'done';
+        m.timerStartMs = null;
+        const endStr = formatClockDot(new Date());
+        m.endTimeFormatted = endStr;
+        m.displayRange = `${m.startTimeFormatted || endStr}-${endStr} ${getTimezoneLabel()}`;
+        saveState();
+        renderTable();
+        showToast(isAuto ? `Auto-stop 90 mnt: ${m.displayRange}` : `Waktu selesai: ${m.displayRange}`);
+      }
+
+      function resetTimer(idx) {
+        const m = state.meetings[idx];
+        if (!m) return;
+        m.timerStatus = 'idle';
+        m.timerStartMs = null;
+        m.timerAccumulatedMs = 0;
+        m.startTimeFormatted = '';
+        m.endTimeFormatted = '';
+        m.displayRange = '';
+        m.verifyPhoto = '';
+        m.verifyAt = '';
+        m.isDateLocked = false;
+        saveState();
+        renderTable();
+        showToast('Timer & kunci tanggal direset.');
+      }
+
+      setInterval(() => {
+        state.meetings.forEach((m, idx) => {
+          if (m.timerStatus === 'running') {
+            const elapsed = getElapsedSeconds(m);
+            const el = document.getElementById(`timer-clock-${idx}`);
+            if (el) el.textContent = formatDuration(elapsed);
+            if (elapsed >= MAX_TIMER_SECONDS) stopTimer(idx, true);
+          }
+        });
+      }, 1000);
+
+      // ===== VERIFIKASI WAJAH ALUR KETAT (TANPA GALERI) =====
+      function stopVerifyCamera() {
+        if (verifyStream) {
+          verifyStream.getTracks().forEach((t) => t.stop());
+          verifyStream = null;
+        }
+        verifyVideo.srcObject = null;
+        verifyVideo.classList.add('hidden');
+        verifyLiveBadge.classList.add('hidden');
+        verifyPlaceholder.classList.remove('hidden');
+        btnCaptureVerify.disabled = true;
+      }
+
+      async function startVerifyCamera() {
+        stopVerifyCamera();
+        verifyHintMsg.classList.add('hidden');
+        verifyStatusMsg.textContent = 'Mengaktifkan kamera depan langsung...';
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          verifyStatusMsg.textContent = 'Kamera langsung tidak tersedia pada konteks browser ini.';
+          verifyHintMsg.classList.remove('hidden');
+          btnCaptureVerify.disabled = true;
+          return;
+        }
+
+        try {
+          verifyStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+          });
+          verifyVideo.srcObject = verifyStream;
+          await verifyVideo.play();
+          verifyPlaceholder.classList.add('hidden');
+          verifyVideo.classList.remove('hidden');
+          verifyLiveBadge.classList.remove('hidden');
+          btnCaptureVerify.disabled = false;
+        } catch (err) {
+          verifyStatusMsg.textContent = 'Izin kamera ditolak atau tidak tersedia (alur ketat tanpa galeri).';
+          verifyHintMsg.classList.remove('hidden');
+          btnCaptureVerify.disabled = true;
+        }
+      }
+
+      function openVerifyModal(idx) {
+        activeVerifyIdx = idx;
+        verifyModal.classList.remove('hidden');
+        verifyModal.classList.add('flex');
+        startVerifyCamera();
+      }
+
+      function closeVerifyModal() {
+        stopVerifyCamera();
+        verifyModal.classList.add('hidden');
+        verifyModal.classList.remove('flex');
+        activeVerifyIdx = -1;
+      }
+
+      function captureVerificationPhoto() {
+        if (activeVerifyIdx < 0 || !verifyStream || verifyVideo.videoWidth === 0) return;
+        const m = state.meetings[activeVerifyIdx];
+        if (!m) return;
+
+        const maxW = 480;
+        const scale = Math.min(1, maxW / verifyVideo.videoWidth);
+        const w = Math.round(verifyVideo.videoWidth * scale);
+        const h = Math.round(verifyVideo.videoHeight * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        ctx.save();
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(verifyVideo, 0, 0, w, h);
+        ctx.restore();
+
+        const now = new Date();
+        const todayIso = getTodayIso();
+        const stamp = `${todayIso} • ${formatClockDot(now)} ${getTimezoneLabel()}`;
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        ctx.fillRect(0, h - 26, w, 26);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 12px Plus Jakarta Sans, sans-serif';
+        ctx.fillText(stamp, 10, h - 9);
+
+        m.verifyPhoto = canvas.toDataURL('image/jpeg', 0.78);
+        m.verifyAt = stamp;
+        m.date = todayIso;
+        m.dayName = getDayNameFromIso(todayIso);
+        m.isDateLocked = true;
+
+        const idxToStart = activeVerifyIdx;
+        closeVerifyModal();
+        startTimer(idxToStart);
+        showToast('Verifikasi berhasil! Tanggal dikunci & Timer Watch berjalan.');
+      }
+
+      // ===== REKAM SUARA MENTOR (WEB AUDIO API COMPRESSOR + GAINNODE 2.0X) =====
+      function cleanupRecordingResources() {
+        if (recordInterval) { clearInterval(recordInterval); recordInterval = null; }
+        if (recordStream) { recordStream.getTracks().forEach((t) => t.stop()); recordStream = null; }
+        if (recordAudioCtx) { recordAudioCtx.close().catch(() => {}); recordAudioCtx = null; }
+        mediaRecorder = null;
+        activeRecordIdx = -1;
+      }
+
+      async function toggleRecordAudio(idx) {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Mikrofon membutuhkan HTTPS atau localhost.');
+          return;
+        }
+
+        try {
+          recordStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          recordAudioCtx = new AudioCtx();
+          const source = recordAudioCtx.createMediaStreamSource(recordStream);
+
+          const compressor = recordAudioCtx.createDynamicsCompressor();
+          compressor.threshold.setValueAtTime(-24, recordAudioCtx.currentTime);
+          compressor.knee.setValueAtTime(30, recordAudioCtx.currentTime);
+          compressor.ratio.setValueAtTime(12, recordAudioCtx.currentTime);
+          compressor.attack.setValueAtTime(0.003, recordAudioCtx.currentTime);
+          compressor.release.setValueAtTime(0.25, recordAudioCtx.currentTime);
+
+          const gainNode = recordAudioCtx.createGain();
+          gainNode.gain.setValueAtTime(2.0, recordAudioCtx.currentTime);
+
+          const dest = recordAudioCtx.createMediaStreamDestination();
+          source.connect(compressor);
+          compressor.connect(gainNode);
+          gainNode.connect(dest);
+
+          const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+            ? 'audio/webm;codecs=opus'
+            : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+          const options = { audioBitsPerSecond: 128000 };
+          if (mimeType) options.mimeType = mimeType;
+
+          mediaRecorder = new MediaRecorder(dest.stream, options);
+          activeRecordIdx = idx;
+          recordChunks = [];
+          recordStartMs = Date.now();
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            const targetIdx = activeRecordIdx;
+            const durationSec = Math.max(1, Math.round((Date.now() - recordStartMs) / 1000));
+            const blob = new Blob(recordChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              if (state.meetings[targetIdx]) {
+                state.meetings[targetIdx].audioDataUrl = reader.result;
+                state.meetings[targetIdx].audioDuration = Math.min(MAX_AUDIO_SECONDS, durationSec);
+                saveState();
+                renderTable();
+                showToast('Rekaman suara mentor tersimpan jelas & lantang.');
+              }
+            };
+            reader.readAsDataURL(blob);
+            cleanupRecordingResources();
+          };
+
+          mediaRecorder.start();
+          renderTable();
+
+          recordInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - recordStartMs) / 1000);
+            const lbl = document.getElementById(`rec-time-${idx}`);
+            if (lbl) lbl.textContent = formatDuration(elapsed);
+            if (elapsed >= MAX_AUDIO_SECONDS && mediaRecorder && mediaRecorder.state === 'recording') {
+              mediaRecorder.stop();
+            }
+          }, 500);
+        } catch (err) {
+          cleanupRecordingResources();
+          showToast('Izin mikrofon ditolak atau tidak tersedia.');
+        }
+      }
+
+      function applyPlaybackBoost(audioEl, boostValue) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!playbackAudioCtx) playbackAudioCtx = new AudioCtx();
+          if (playbackAudioCtx.state === 'suspended') playbackAudioCtx.resume().catch(() => {});
+          let node = playbackNodes.get(audioEl);
+          if (!node) {
+            const src = playbackAudioCtx.createMediaElementSource(audioEl);
+            const gain = playbackAudioCtx.createGain();
+            src.connect(gain);
+            gain.connect(playbackAudioCtx.destination);
+            node = { gain };
+            playbackNodes.set(audioEl, node);
+          }
+          node.gain.gain.setValueAtTime(Number(boostValue) || 1.0, playbackAudioCtx.currentTime);
+        } catch (e) {
+          audioEl.volume = 1.0;
+        }
+      }
+
+      // ===== PARAF MENTOR (HITAM PEKAT 6PX) =====
+      function initSigCanvasSize() {
+        const rect = sigCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        sigCanvas.width = Math.max(300, Math.round(rect.width * dpr));
+        sigCanvas.height = Math.round(210 * dpr);
+        sigCtx.setTransform(1, 0, 0, 1, 0, 0);
+        sigCtx.scale(dpr, dpr);
+        sigCtx.strokeStyle = '#000000';
+        sigCtx.lineWidth = 6;
+        sigCtx.lineCap = 'round';
+        sigCtx.lineJoin = 'round';
+      }
+
+      function getCanvasPoint(e) {
+        const rect = sigCanvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: cx - rect.left, y: cy - rect.top };
+      }
+
+      function openSigModal(idx) {
+        activeSigIdx = idx;
+        sigModal.classList.remove('hidden');
+        sigModal.classList.add('flex');
+        requestAnimationFrame(() => {
+          initSigCanvasSize();
+          sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+        });
+      }
+
+      function closeSigModal() {
+        sigModal.classList.add('hidden');
+        sigModal.classList.remove('flex');
+        activeSigIdx = -1;
+      }
+
+      function autoResizeTextarea(el) {
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = `${Math.max(48, el.scrollHeight)}px`;
+      }
+
+      // ===== RENDER TABEL 9 KOLOM =====
+      function renderTable() {
+        tableBody.innerHTML = '';
+
+        state.meetings.forEach((m, idx) => {
+          const tr = document.createElement('tr');
+          const elapsedSec = getElapsedSeconds(m);
+          const isRec = Boolean(mediaRecorder && mediaRecorder.state === 'recording' && activeRecordIdx === idx);
+
+          // 1. NO
+          const tdNo = document.createElement('td');
+          tdNo.className = 'text-center font-bold text-slate-700';
+          tdNo.innerHTML = `
+            <div>${idx + 1}</div>
+            ${state.meetings.length > 1 ? `<button type="button" class="no-print mt-2 text-[9.5px] text-rose-500 hover:text-rose-700 font-bold" data-del="${idx}">Hapus</button>` : ''}
+          `;
+          tr.appendChild(tdNo);
+
+          // 2. HARI & TANGGAL
+          const tdDate = document.createElement('td');
+          tdDate.innerHTML = `
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-1 flex-wrap">
+                <span class="font-bold text-kttq-dark text-[10px]">${m.dayName || getDayNameFromIso(m.date)}</span>
+                ${m.isDateLocked ? `<span class="text-[8px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">🔒 Terkunci</span>` : ''}
+              </div>
+              <input type="date" class="cell-input text-[10.5px]" value="${m.date}" ${m.isDateLocked ? 'disabled' : ''} data-field="date" data-idx="${idx}" />
+              <div class="print-only-text text-[9.5px]">${m.date}</div>
+            </div>
+          `;
+          tr.appendChild(tdDate);
+
+          // 3. PUKUL & VERIFIKASI
+          const tdTime = document.createElement('td');
+          let controls = '';
+          if (m.timerStatus === 'idle') {
+            controls = `
+              <button type="button" class="no-print w-full px-2 py-1 rounded-lg bg-kttq hover:bg-kttq-dark text-white text-[9.5px] font-bold transition" data-verify="${idx}">📷 Mulai</button>
+              <div class="print-only-text text-[9px] text-slate-400">-</div>
+            `;
+          } else if (m.timerStatus === 'running') {
+            controls = `
+              <div class="text-[11px] font-extrabold text-kttq" id="timer-clock-${idx}">${formatDuration(elapsedSec)}</div>
+              <div class="text-[8.5px] text-slate-500 font-semibold">Mulai ${m.startTimeFormatted} ${getTimezoneLabel()}</div>
+              <div class="no-print flex gap-1 mt-0.5">
+                <button type="button" class="flex-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-bold" data-pause="${idx}">Jeda</button>
+                <button type="button" class="flex-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold" data-stop="${idx}">Selesai</button>
+              </div>
+            `;
+          } else if (m.timerStatus === 'paused') {
+            controls = `
+              <div class="text-[11px] font-extrabold text-amber-600">${formatDuration(elapsedSec)}</div>
+              <div class="text-[8.5px] text-amber-700 font-semibold">Dijeda</div>
+              <div class="no-print flex gap-1 mt-0.5">
+                <button type="button" class="flex-1 px-1.5 py-0.5 rounded bg-kttq text-white text-[9px] font-bold" data-resume="${idx}">Lanjut</button>
+                <button type="button" class="flex-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold" data-stop="${idx}">Selesai</button>
+              </div>
+            `;
+          } else {
+            controls = `
+              <div class="text-[9.5px] font-extrabold text-kttq-dark leading-snug">${m.displayRange || '-'}</div>
+              <button type="button" class="no-print mt-0.5 px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 text-[9px] font-semibold" data-reset="${idx}">Reset</button>
+            `;
+          }
+          const photoHtml = m.verifyPhoto ? `
+            <div class="verify-photo-wrap flex items-center gap-1.5 mt-1 pt-1 border-t border-slate-200">
+              <img src="${m.verifyPhoto}" alt="Verifikasi" class="verify-thumb" data-preview="${idx}" />
+              <div class="min-w-0 leading-tight">
+                <div class="text-[8px] font-bold text-emerald-700">✓ Valid</div>
+                <div class="text-[7.5px] text-slate-500">${m.verifyAt ? (m.verifyAt.split('•')[1] || '').trim() : ''}</div>
+              </div>
+            </div>
+          ` : '';
+          tdTime.innerHTML = `<div class="flex flex-col gap-1">${controls}${photoHtml}</div>`;
+          tr.appendChild(tdTime);
+
+          // 4. DOSIS MAQRA
+          const tdMaqra = document.createElement('td');
+          tdMaqra.innerHTML = `
+            <input type="text" class="cell-input" value="${escapeAttr(m.maqra)}" placeholder="QS. / Jilid" data-field="maqra" data-idx="${idx}" />
+            <div class="print-only-text text-[9.5px]">${escapeHtml(m.maqra) || '-'}</div>
+          `;
+          tr.appendChild(tdMaqra);
+
+          // 5. HAL / AYAT
+          const tdPage = document.createElement('td');
+          tdPage.innerHTML = `
+            <input type="text" class="cell-input text-center" value="${escapeAttr(m.page)}" placeholder="Hal/Ayat" data-field="page" data-idx="${idx}" />
+            <div class="print-only-text text-[9.5px] text-center">${escapeHtml(m.page) || '-'}</div>
+          `;
+          tr.appendChild(tdPage);
+
+          // 6. STATUS
+          const tdStatus = document.createElement('td');
+          const statusCls = m.status === 'L' ? 'text-kttq bg-kttq-light' : (m.status === 'U' ? 'text-amber-700 bg-amber-50' : 'text-rose-700 bg-rose-50');
+          tdStatus.innerHTML = `
+            <select class="cell-select font-bold text-center ${statusCls}" data-field="status" data-idx="${idx}">
+              <option value="L" ${m.status === 'L' ? 'selected' : ''}>L</option>
+              <option value="U" ${m.status === 'U' ? 'selected' : ''}>U</option>
+              <option value="T" ${m.status === 'T' ? 'selected' : ''}>T</option>
+            </select>
+            <div class="print-only-text text-[10px] font-extrabold text-center">${m.status}</div>
+          `;
+          tr.appendChild(tdStatus);
+
+          // 7. NILAI
+          const tdNilai = document.createElement('td');
+          tdNilai.innerHTML = `
+            <select class="cell-select font-bold text-center" data-field="nilai" data-idx="${idx}">
+              ${NILAI_OPTIONS.map((o) => `<option value="${o}" ${m.nilai === o ? 'selected' : ''}>${o || '-'}</option>`).join('')}
+            </select>
+            <div class="print-only-text text-[10px] font-bold text-center">${m.nilai || '-'}</div>
+          `;
+          tr.appendChild(tdNilai);
+
+          // 8. RESEP & REKAMAN SUARA MENTOR
+          const tdResep = document.createElement('td');
+          const audioHtml = m.audioDataUrl ? `
+            <div class="audio-controls-wrap mt-1.5 p-1.5 rounded-lg bg-kttq-light border border-[#99d8d5] space-y-1">
+              <div class="flex items-center justify-between text-[9px] font-bold text-kttq-dark">
+                <span>🎙 Rekaman (${formatDuration(m.audioDuration)})</span>
+                <button type="button" class="text-rose-600 hover:underline" data-del-audio="${idx}">Hapus</button>
+              </div>
+              <audio controls preload="metadata" src="${m.audioDataUrl}" class="kttq-audio-player" data-audio-idx="${idx}"></audio>
+              <div class="flex items-center gap-1">
+                <span class="text-[8.5px] font-semibold text-slate-600">Vol:</span>
+                ${[1, 1.5, 2].map((b) => `<button type="button" class="px-1.5 py-0.5 rounded text-[8.5px] font-bold ${m.audioBoost === b ? 'bg-kttq text-white' : 'bg-white text-slate-700 border border-slate-300'}" data-boost="${b}" data-boost-idx="${idx}">${b * 100}%</button>`).join('')}
+              </div>
+            </div>
+            <div class="print-audio-badge">🎙 Rekaman suara mentor (${formatDuration(m.audioDuration)})</div>
+          ` : `
+            <div class="audio-controls-wrap mt-1.5">
+              <button type="button" class="px-2 py-1 rounded-lg text-[9.5px] font-bold transition ${isRec ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'}" data-record="${idx}">
+                ${isRec ? `■ Stop (<span id="rec-time-${idx}">00:00</span>)` : '🎙 Rekam Suara Mentor'}
+              </button>
+            </div>
+          `;
+          tdResep.innerHTML = `
+            <textarea class="cell-textarea" placeholder="Tulis resep / catatan mentor..." data-field="resep" data-idx="${idx}">${escapeHtml(m.resep)}</textarea>
+            <div class="print-resep-text">${escapeHtml(m.resep) || '-'}</div>
+            ${audioHtml}
+          `;
+          tr.appendChild(tdResep);
+
+          // 9. PARAF MENTOR
+          const tdParaf = document.createElement('td');
+          tdParaf.innerHTML = `
+            <div class="sig-preview-box" data-sig="${idx}" title="Klik untuk tanda tangan">
+              ${m.signature ? `<img src="${m.signature}" alt="Paraf" />` : `<span class="no-print text-[9px] font-semibold text-slate-400">Klik Paraf</span>`}
+            </div>
+          `;
+          tr.appendChild(tdParaf);
+
+          tableBody.appendChild(tr);
+          const ta = tdResep.querySelector('textarea');
+          if (ta) autoResizeTextarea(ta);
+        });
+
+        tableBody.querySelectorAll('audio[data-audio-idx]').forEach((audioEl) => {
+          const idx = Number(audioEl.dataset.audioIdx);
+          const m = state.meetings[idx];
+          if (m) audioEl.addEventListener('play', () => applyPlaybackBoost(audioEl, m.audioBoost || 1.5));
+        });
+
+        updateAllStats();
+      }
+
+      // ===== RENDER RIWAYAT KONSULTASI =====
+      function renderConsultations() {
+        consultCountBadge.textContent = `${state.consultations.length} item`;
+        if (state.consultations.length === 0) {
+          consultList.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Belum ada catatan konsultasi tersimpan.</div>`;
+          updateAllStats();
+          return;
+        }
+        consultList.innerHTML = state.consultations.map((c, idx) => `
+          <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">${escapeHtml(c.nama)} ${c.wali ? `<span class="text-slate-500 font-semibold">(Wali: ${escapeHtml(c.wali)})</span>` : ''}</div>
+                <div class="text-[10.5px] font-semibold text-kttq">${escapeHtml(c.jenis)} • ${escapeHtml(c.createdAt)}</div>
+              </div>
+              <button type="button" data-del-consult="${idx}" class="text-[10.5px] font-bold text-rose-600 hover:underline">Hapus</button>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(c.deskripsi)}</p>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-slate-500 pt-1 border-t border-slate-200/70">
+              <span>WA: <strong>${escapeHtml(c.wa)}</strong></span>
+              ${c.waktu ? `<span>Waktu: <strong>${escapeHtml(c.waktu)}</strong></span>` : ''}
+            </div>
+          </div>
+        `).join('');
+        updateAllStats();
+      }
+
+      // ===== EKSPOR PDF A4 LANDSCAPE (html2canvas + jsPDF) =====
+      async function exportPdf() {
+        if (typeof html2canvas === 'undefined' || !window.jspdf) {
+          showToast('Library PDF belum termuat. Gunakan tombol Cetak.');
+          return;
+        }
+        syncProfileUI();
+        cardPrintArea.classList.add('pdf-exporting');
+        await new Promise((r) => setTimeout(r, 180));
+
+        try {
+          const canvas = await html2canvas(cardPrintArea, {
+            scale: 3,
+            useCORS: true,
+            backgroundColor: '#FFFFFF',
+            windowWidth: 1122
+          });
+          const imgData = canvas.toDataURL('image/jpeg', 0.98);
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+          const pageW = pdf.internal.pageSize.getWidth();
+          const pageH = pdf.internal.pageSize.getHeight();
+          const margin = 6;
+          const maxW = pageW - margin * 2;
+          const maxH = pageH - margin * 2;
+          let drawW = maxW;
+          let drawH = (canvas.height * drawW) / canvas.width;
+          if (drawH > maxH) {
+            drawH = maxH;
+            drawW = (canvas.width * drawH) / canvas.height;
+          }
+          const x = (pageW - drawW) / 2;
+          pdf.addImage(imgData, 'JPEG', x, margin, drawW, drawH);
+          pdf.save(`KARTU-REKAM-BERKALA-KTTQ-${(state.profile.nama || 'Terbina').replace(/\s+/g, '_')}.pdf`);
+          showToast('PDF A4 Landscape berhasil diunduh.');
+        } catch (err) {
+          showToast('Gagal membuat PDF. Coba gunakan tombol Cetak.');
+        } finally {
+          cardPrintArea.classList.remove('pdf-exporting');
+        }
+      }
+
+      // ===== EKSPOR CSV =====
+      function exportCsv() {
+        const headers = ['No', 'Hari', 'Tanggal', 'Pukul', 'Verifikasi', 'Dosis Maqra', 'Hal/Ayat', 'Status', 'Nilai', 'Resep', 'Rekaman Audio'];
+        const rows = state.meetings.map((m, i) => [
+          i + 1, m.dayName, m.date, m.displayRange || '-', m.verifyAt || '-',
+          m.maqra, m.page, m.status, m.nilai || '-', m.resep.replace(/\r?\n/g, ' '),
+          m.audioDataUrl ? `Ya (${formatDuration(m.audioDuration)})` : 'Tidak'
+        ]);
+        const csv = [headers, ...rows].map((r) => r.map((c) => `"${String(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `KTTQ-${(state.profile.nama || 'Rekam').replace(/\s+/g, '_')}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSV berhasil diunduh.');
+      }
+
+      // ===== EVENT LISTENERS =====
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.nav));
+      });
+
+      [[fieldNama, 'nama'], [fieldWali, 'wali'], [fieldKategori, 'kategori'], [fieldFase, 'fase'], [fieldGender, 'gender'], [fieldBulan, 'bulan'], [fieldMentor, 'mentor']]
+        .forEach(([el, key]) => {
+          el.addEventListener('input', () => { state.profile[key] = el.value; syncProfileUI(); saveState(); });
+          el.addEventListener('change', () => { state.profile[key] = el.value; syncProfileUI(); saveState(); });
+        });
+
+      tableBody.addEventListener('input', (e) => {
+        const t = e.target;
+        const idx = Number(t.dataset.idx);
+        const field = t.dataset.field;
+        if (isNaN(idx) || !field || !state.meetings[idx]) return;
+        state.meetings[idx][field] = t.value;
+        if (field === 'resep') {
+          autoResizeTextarea(t);
+          const pv = t.parentElement.querySelector('.print-resep-text');
+          if (pv) pv.textContent = t.value || '-';
+        }
+        saveState();
+      });
+
+      tableBody.addEventListener('change', (e) => {
+        const t = e.target;
+        const idx = Number(t.dataset.idx);
+        const field = t.dataset.field;
+        if (isNaN(idx) || !field || !state.meetings[idx]) return;
+        state.meetings[idx][field] = t.value;
+        if (field === 'date') {
+          state.meetings[idx].dayName = getDayNameFromIso(t.value);
+          renderTable();
+        } else if (field === 'status') {
+          renderTable();
+        }
+        saveState();
+      });
+
+      tableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button, .sig-preview-box, .verify-thumb');
+        if (!btn) return;
+        if (btn.dataset.del !== undefined) { state.meetings.splice(Number(btn.dataset.del), 1); saveState(); renderTable(); }
+        else if (btn.dataset.verify !== undefined) openVerifyModal(Number(btn.dataset.verify));
+        else if (btn.dataset.pause !== undefined) pauseTimer(Number(btn.dataset.pause));
+        else if (btn.dataset.resume !== undefined) resumeTimer(Number(btn.dataset.resume));
+        else if (btn.dataset.stop !== undefined) stopTimer(Number(btn.dataset.stop));
+        else if (btn.dataset.reset !== undefined) resetTimer(Number(btn.dataset.reset));
+        else if (btn.dataset.sig !== undefined) openSigModal(Number(btn.dataset.sig));
+        else if (btn.dataset.preview !== undefined) {
+          const m = state.meetings[Number(btn.dataset.preview)];
+          if (m && m.verifyPhoto) {
+            photoPreviewImg.src = m.verifyPhoto;
+            photoPreviewCaption.textContent = `Terverifikasi: ${m.verifyAt || '-'}`;
+            photoPreviewModal.classList.remove('hidden');
+            photoPreviewModal.classList.add('flex');
+          }
+        } else if (btn.dataset.record !== undefined) toggleRecordAudio(Number(btn.dataset.record));
+        else if (btn.dataset.delAudio !== undefined) {
+          const m = state.meetings[Number(btn.dataset.delAudio)];
+          if (m) { m.audioDataUrl = ''; m.audioDuration = 0; saveState(); renderTable(); }
+        } else if (btn.dataset.boost !== undefined) {
+          const idx = Number(btn.dataset.boostIdx);
+          const boost = Number(btn.dataset.boost);
+          if (state.meetings[idx]) {
+            state.meetings[idx].audioBoost = boost;
+            saveState();
+            renderTable();
+            const a = tableBody.querySelector(`audio[data-audio-idx="${idx}"]`);
+            if (a) applyPlaybackBoost(a, boost);
+          }
+        }
+      });
+
+      document.getElementById('btn-add-row').addEventListener('click', () => {
+        state.meetings.push(createDefaultMeeting());
+        saveState();
+        renderTable();
+        showToast('Baris pertemuan baru ditambahkan.');
+      });
+
+      document.getElementById('btn-toggle-photo-print').addEventListener('click', () => {
+        state.showPhotosInPdf = !state.showPhotosInPdf;
+        syncPhotoPrintSetting();
+        saveState();
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Portal-KTTQ-Backup-${(state.profile.nama || 'Data').replace(/\s+/g, '_')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON berhasil diunduh.');
+      });
+
+      document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('input-import-json').click());
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const p = JSON.parse(reader.result);
+            if (p.profile) state.profile = { ...state.profile, ...p.profile };
+            state.customLogo = p.customLogo ? String(p.customLogo) : '';
+            state.showPhotosInPdf = typeof p.showPhotosInPdf === 'boolean' ? p.showPhotosInPdf : true;
+            state.meetings = Array.isArray(p.meetings) ? p.meetings.map(normalizeMeeting) : [createDefaultMeeting()];
+            if (Array.isArray(p.consultations)) state.consultations = p.consultations;
+            saveState();
+            renderBrandLogos(state.customLogo);
+            syncProfileUI();
+            syncPhotoPrintSetting();
+            renderTable();
+            renderConsultations();
+            reconcileTimers(true);
+            showToast('Data JSON berhasil dipulihkan.');
+          } catch (err) {
+            showToast('File JSON tidak valid.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+      document.getElementById('btn-print').addEventListener('click', () => { syncProfileUI(); window.print(); });
+      document.getElementById('btn-export-pdf').addEventListener('click', exportPdf);
+
+      document.getElementById('btn-upload-logo').addEventListener('click', () => inputUploadLogo.click());
+      inputUploadLogo.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          state.customLogo = await autoTrimAndScaleLogo(file);
+          renderBrandLogos(state.customLogo);
+          saveState();
+          showToast('Logo berhasil diunggah & disesuaikan.');
+        } catch (err) {
+          showToast('Gagal memproses file logo.');
+        }
+        e.target.value = '';
+      });
+      btnResetLogo.addEventListener('click', () => {
+        state.customLogo = '';
+        renderBrandLogos('');
+        saveState();
+        showToast('Logo dikembalikan ke default KTTQ.');
+      });
+
+      // Verify Modal
+      document.getElementById('btn-close-verify').addEventListener('click', closeVerifyModal);
+      document.getElementById('btn-cancel-verify').addEventListener('click', closeVerifyModal);
+      document.getElementById('btn-retry-verify').addEventListener('click', startVerifyCamera);
+      btnCaptureVerify.addEventListener('click', captureVerificationPhoto);
+
+      document.getElementById('btn-close-photo-preview').addEventListener('click', () => {
+        photoPreviewModal.classList.add('hidden');
+        photoPreviewModal.classList.remove('flex');
+      });
+
+      // Signature Modal
+      const startDraw = (e) => { e.preventDefault(); isDrawingSig = true; const p = getCanvasPoint(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); };
+      const moveDraw = (e) => { if (!isDrawingSig) return; e.preventDefault(); const p = getCanvasPoint(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); };
+      const endDraw = () => { isDrawingSig = false; };
+      sigCanvas.addEventListener('mousedown', startDraw);
+      sigCanvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      sigCanvas.addEventListener('touchstart', startDraw, { passive: false });
+      sigCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+      sigCanvas.addEventListener('touchend', endDraw);
+      document.getElementById('btn-clear-sig').addEventListener('click', () => sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height));
+      document.getElementById('btn-close-sig').addEventListener('click', closeSigModal);
+      document.getElementById('btn-save-sig').addEventListener('click', () => {
+        if (activeSigIdx >= 0 && state.meetings[activeSigIdx]) {
+          state.meetings[activeSigIdx].signature = sigCanvas.toDataURL('image/png');
+          saveState();
+          renderTable();
+          showToast('Paraf mentor tersimpan.');
+        }
+        closeSigModal();
+      });
+
+      // Konsultasi
+      consultForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const item = {
+          nama: document.getElementById('c-nama').value.trim(),
+          wali: document.getElementById('c-wali').value.trim(),
+          wa: document.getElementById('c-wa').value.trim(),
+          jenis: document.getElementById('c-jenis').value,
+          waktu: document.getElementById('c-waktu').value.trim(),
+          deskripsi: document.getElementById('c-deskripsi').value.trim(),
+          createdAt: `${getTodayIso()} • ${formatClockDot(new Date())} ${getTimezoneLabel()}`
+        };
+        if (!item.nama || !item.wa || !item.deskripsi) {
+          showToast('Mohon lengkapi field yang wajib diisi.');
+          return;
+        }
+        state.consultations.unshift(item);
+        saveState();
+        renderConsultations();
+        consultForm.reset();
+        showToast('Catatan konsultasi tersimpan.');
+      });
+
+      document.getElementById('btn-send-wa').addEventListener('click', () => {
+        const nama = document.getElementById('c-nama').value.trim() || '-';
+        const wali = document.getElementById('c-wali').value.trim();
+        const rawWa = document.getElementById('c-wa').value.replace(/\D/g, '');
+        const jenis = document.getElementById('c-jenis').value;
+        const waktu = document.getElementById('c-waktu').value.trim() || '-';
+        const deskripsi = document.getElementById('c-deskripsi').value.trim() || '-';
+        const phone = rawWa.startsWith('0') ? `62${rawWa.slice(1)}` : (rawWa || '');
+        const text = encodeURIComponent(
+          `Assalamu'alaikum, saya ingin konsultasi KTTQ:\n` +
+          `• Nama: ${nama}\n` +
+          (wali ? `• Wali: ${wali}\n` : '') +
+          `• Jenis: ${jenis}\n` +
+          `• Waktu Pilihan: ${waktu}\n` +
+          `• Keluhan/Pertanyaan: ${deskripsi}`
+        );
+        const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
+
+      consultList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-del-consult]');
+        if (!btn) return;
+        state.consultations.splice(Number(btn.dataset.delConsult), 1);
+        saveState();
+        renderConsultations();
+        showToast('Riwayat konsultasi dihapus.');
+      });
+
+      // Proteksi Anti-Refresh & Auto-Resume
+      window.addEventListener('beforeunload', (e) => {
+        const hasRunning = state.meetings.some((m) => m.timerStatus === 'running');
+        const isRec = Boolean(mediaRecorder && mediaRecorder.state === 'recording');
+        if (hasRunning || isRec) {
+          saveState();
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+      window.addEventListener('pageshow', () => reconcileTimers(true));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveState();
+        else if (document.visibilityState === 'visible') {
+          updateAllStats();
+          reconcileTimers(true);
+        }
+      });
+
+      // ===== INIT =====
+      loadState();
+      renderBrandLogos(state.customLogo);
+      syncProfileUI();
+      syncPhotoPrintSetting();
+      renderTable();
+      renderConsultations();
+      switchView(state.activeView);
+      reconcileTimers(true);
+    })();
+  </script>
+</body>
+</html>
